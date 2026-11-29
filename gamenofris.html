@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TKJ Challenge - Game Teknisi</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:linear-gradient(135deg,#07152e,#102e50,#075985);
+ color:white;min-height:100vh;
+ display:flex;justify-content:center;align-items:center;
+ padding:20px
+}
+.game{
+ width:100%;max-width:650px;
+ background:#10243bea;border:1px solid #38bdf8;
+ border-radius:22px;padding:25px;
+ box-shadow:0 0 35px #0ea5e955
+}
+h1{text-align:center;color:#38bdf8;margin:5px}
+.subtitle{text-align:center;color:#cbd5e1}
+.stats{display:flex;justify-content:space-between;
+ gap:8px;margin:22px 0}
+.stat{background:#1e3a5f;padding:12px;
+ border-radius:12px;text-align:center;flex:1}
+.stat small{display:block;color:#94a3b8}
+.stat b{font-size:20px;color:#38bdf8}
+.progress{height:9px;background:#334155;
+ border-radius:20px;overflow:hidden;margin:15px 0}
+.bar{height:100%;width:0;background:#22c55e;
+ transition:.3s}
+.question{
+ background:#1e3a5f;padding:20px;
+ border-radius:15px;margin:15px 0
+}
+.question h3{line-height:1.5}
+.answers{display:grid;gap:10px}
+button{
+ border:0;border-radius:11px;padding:14px;
+ font-size:15px;font-weight:bold;cursor:pointer;
+ transition:.2s
+}
+.answer{background:#e2e8f0;color:#10243b;text-align:left}
+.answer:hover{background:#38bdf8;transform:scale(1.02)}
+.answer:disabled{cursor:default;opacity:.85}
+.correct{background:#16a34a!important;color:white!important}
+.wrong{background:#dc2626!important;color:white!important}
+.main-btn{background:#06b6d4;color:#062033;width:100%;margin-top:15px}
+.main-btn:hover{background:#67e8f9}
+#feedback{text-align:center;font-weight:bold;min-height:25px;margin:15px}
+#timer{color:#facc15}
+.hidden{display:none}
+.footer{text-align:center;color:#94a3b8;font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="game">
+ <h1>💻 TKJ CHALLENGE</h1>
+ <p class="subtitle">Misi Menjadi Teknisi Jaringan Profesional</p>
+
+ <div class="stats">
+  <div class="stat"><small>SKOR</small><b id="score">0</b></div>
+  <div class="stat"><small>NYAWA</small><b id="lives">❤️❤️❤️</b></div>
+  <div class="stat"><small>WAKTU</small><b id="timer">20</b></div>
+ </div>
+
+ <div class="progress"><div class="bar" id="bar"></div></div>
+
+ <div id="start">
+  <div class="question">
+   <h2>🚀 Selamat Datang, Calon Teknisi!</h2>
+   <p>Uji pengetahuanmu tentang Teknik Komputer dan Jaringan.</p>
+   <p>Jawab pertanyaan dengan benar, kumpulkan skor, dan jadilah Master TKJ!</p>
+   <ul>
+    <li>10 pertanyaan menarik</li>
+    <li>20 detik untuk setiap pertanyaan</li>
+    <li>3 kesempatan menjawab salah</li>
+   </ul>
+  </div>
+  <button class="main-btn" onclick="startGame()">MULAI PERMAINAN ▶</button>
+ </div>
+
+ <div id="play" class="hidden">
+  <p id="number">Pertanyaan 1/10</p>
+  <div class="question">
+   <h3 id="question"></h3>
+  </div>
+  <div class="answers" id="answers"></div>
+  <div id="feedback"></div>
+ </div>
+
+ <div id="result" class="hidden">
+  <div class="question" style="text-align:center">
+   <h1 id="resultIcon">🏆</h1>
+   <h2 id="resultTitle">Permainan Selesai!</h2>
+   <p id="resultText"></p>
+   <h1 id="finalScore">0</h1>
+   <p>SKOR AKHIR</p>
+  </div>
+  <button class="main-btn" onclick="startGame()">🔄 MAIN LAGI</button>
+ </div>
+
+ <div class="footer">TKJ CHALLENGE © 2026 | Belajar sambil bermain</div>
+</div>
+
+<script>
+const data=[
+ {q:"Apa kepanjangan dari TKJ?",a:["Teknik Komputer dan Jaringan","Teknologi Komunikasi Jarak","Teknik Kabel Jaringan","Teknologi Komputer Java"],c:0},
+ {q:"Perangkat yang berfungsi menghubungkan beberapa jaringan adalah...",a:["Keyboard","Router","Monitor","Printer"],c:1},
+ {q:"Apa kepanjangan dari LAN?",a:["Local Area Network","Large Access Network","Local Access Number","Long Area Node"],c:0},
+ {q:"Berapa jumlah layer pada model OSI?",a:["4 layer","5 layer","7 layer","8 layer"],c:2},
+ {q:"Kabel jaringan yang sering digunakan pada jaringan LAN adalah...",a:["HDMI","UTP","VGA","USB"],c:1},
+ {q:"Apa fungsi utama switch?",a:["Mencetak dokumen","Menghubungkan perangkat dalam LAN","Menyimpan file","Menampilkan gambar"],c:1},
+ {q:"Alamat IP versi 4 memiliki panjang...",a:["16 bit","32 bit","64 bit","128 bit"],c:1},
+ {q:"Perangkat yang mengubah sinyal digital dan analog untuk koneksi tertentu adalah...",a:["Modem","Mouse","Scanner","Speaker"],c:0},
+ {q:"Apa kepanjangan dari DHCP?",a:["Dynamic Host Configuration Protocol","Digital Host Computer Program","Data Hardware Control Protocol","Dynamic Hardware Connection Program"],c:0},
+ {q:"Perintah Windows untuk mengecek koneksi jaringan ke alamat lain adalah...",a:["mkdir","ping","copy","format"],c:1}
+];
+
+let index=0,score=0,lives=3,time=20,interval,locked=false;
+
+function startGame(){
+ index=0;score=0;lives=3;
+ document.getElementById("score").textContent=score;
+ document.getElementById("lives").textContent="❤️❤️❤️";
+ document.getElementById("start").classList.add("hidden");
+ document.getElementById("result").classList.add("hidden");
+ document.getElementById("play").classList.remove("hidden");
+ showQuestion();
+}
+
+function showQuestion(){
+ clearInterval(interval);
+ if(index>=data.length){endGame(true);return}
+ locked=false;time=20;
+ document.getElementById("timer").textContent=time;
+ document.getElementById("number").textContent=
+ "Pertanyaan "+(index+1)+"/"+data.length;
+ document.getElementById("question").textContent=data[index].q;
+ document.getElementById("feedback").textContent="";
+ document.getElementById("bar").style.width=(index/data.length*100)+"%";
+ const box=document.getElementById("answers");
+ box.innerHTML="";
+ data[index].a.forEach((answer,i)=>{
+  const btn=document.createElement("button");
+  btn.className="answer";
+  btn.textContent=String.fromCharCode(65+i)+". "+answer;
+  btn.onclick=()=>checkAnswer(i,btn);
+  box.appendChild(btn);
+ });
+ interval=setInterval(()=>{
+  time--;
+  document.getElementById("timer").textContent=time;
+  if(time<=0){
+   clearInterval(interval);
+   loseLife("⏰ Waktu habis!");
+  }
+ },1000);
+}
+
+function checkAnswer(choice,btn){
+ if(locked)return;
+ locked=true;clearInterval(interval);
+ const correct=data[index].c;
+ const buttons=document.querySelectorAll(".answer");
+ buttons.forEach(b=>b.disabled=true);
+ if(choice===correct){
+  score+=10;
+  document.getElementById("score").textContent=score;
+  btn.classList.add("correct");
+  document.getElementById("feedback").textContent="✅ BENAR! +10 Poin";
+  document.getElementById("feedback").style.color="#4ade80";
+ }else{
+  btn.classList.add("wrong");
+  buttons[correct].classList.add("correct");
+  loseLife("❌ Kurang tepat!");
+  if(lives<=0)return;
+ }
+ setTimeout(()=>{index++;showQuestion()},1300);
+}
+
+function loseLife(message){
+ lives--;
+ document.getElementById("lives").textContent=
+ "❤️".repeat(lives)+"🖤".repeat(3-lives);
+ document.getElementById("feedback").textContent=message;
+ document.getElementById("feedback").style.color="#f87171";
+ if(lives<=0){
+  clearInterval(interval);
+  setTimeout(()=>endGame(false),900);
+ }
+}
+
+function endGame(completed){
+ clearInterval(interval);
+ document.getElementById("play").classList.add("hidden");
+ document.getElementById("result").classList.remove("hidden");
+ document.getElementById("bar").style.width="100%";
+ document.getElementById("finalScore").textContent=score;
+ document.getElementById("resultIcon").textContent=
+ score>=80?"🏆":score>=50?"🥈":"💻";
+ document.getElementById("resultTitle").textContent=
+ completed?"MISI BERHASIL!":"GAME OVER!";
+ document.getElementById("resultText").textContent=
+ completed?"Kamu berhasil menyelesaikan semua pertanyaan!":
+ "Nyawamu habis. Jangan menyerah, teknisi!";
+}
+</script>
+</body>
+</html>
